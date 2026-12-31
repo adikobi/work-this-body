@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Guide from "@/components/Guide";
 import Visualizer from "@/components/Visualizer";
 import { useI18n } from "@/components/LocaleProvider";
 import { motionOf } from "@/lib/front";
@@ -175,11 +176,7 @@ export function ExercisePage({ e, queue, onStart }: { e: Exercise; queue: Queue;
           {[s.from, s.to].map((label, k) => <figure key={label} className={`${card} p-2`}><div className="h-24"><Still e={e} k={k} /></div><figcaption className="text-center text-xs text-zinc-300">{label}</figcaption></figure>)}
         </div>
       </>}
-      <ul className="mt-4 flex flex-wrap gap-2">{e.cues.map((c) => <li key={c} className="rounded-full bg-work/15 px-3 py-1.5 text-sm font-semibold text-work">{c}</li>)}</ul>
-      <h3 className={h2}>{s.steps}</h3>
-      <ol className="list-decimal space-y-3 ps-5 text-base leading-relaxed text-zinc-100">{e.steps.map((x) => <li key={x}>{x}</li>)}</ol>
-      {!!e.benefits?.length && <><h3 className={h2}>{t.guide.benefits}</h3><ul className="list-disc space-y-1 ps-5 text-sm text-zinc-200">{e.benefits.map((x) => <li key={x}>{x}</li>)}</ul></>}
-      <p className="mt-6 text-xs text-zinc-400">{t.guide.safety}</p>
+      <Guide exercise={e} />
       <div className="sticky bottom-0 mt-4 flex gap-2 bg-ink-950 py-3">
         <button type="button" className="btn btn-primary flex-1" onClick={onStart}>{s.startOne}</button>
         <button type="button" aria-pressed={on} className={`btn btn-secondary flex-1 ${on ? "btn-on" : ""}`} onClick={() => queue.toggle(e.id)}>{on ? s.added : s.add}</button>
