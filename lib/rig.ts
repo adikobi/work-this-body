@@ -11,7 +11,7 @@ export interface Pin { joint: "hip" | "ankleF" | "ankleB" | "wristF" | "wristB";
 export type Prop =
   | { t: "rect"; x: number; y: number; w: number; h: number }
   | { t: "line"; x1: number; y1: number; x2: number; y2: number };
-export interface Motion { pin: Pin; keys: readonly Pose[]; props?: readonly Prop[] }
+export interface Motion { pin: Pin; keys: readonly Pose[]; front?: boolean; props?: readonly Prop[] }
 
 export const VIEW = { w: 200, h: 140, floor: 128 } as const;
 
@@ -21,31 +21,35 @@ const vec = (deg: number, len: number): Pt => [Math.sin(rad(deg)) * len, Math.co
 const add = (a: Pt, b: Pt): Pt => [a[0] + b[0], a[1] + b[1]];
 
 export interface Skeleton {
-  head: Pt; neck: Pt; hip: Pt;
+  head: Pt; neck: Pt; hip: Pt; shoulderF: Pt; shoulderB: Pt; hipF: Pt; hipB: Pt;
   kneeF: Pt; ankleF: Pt; kneeB: Pt; ankleB: Pt;
   elbowF: Pt; wristF: Pt; elbowB: Pt; wristB: Pt;
 }
 
-export function solve(p: Pose, pin: Pin): Skeleton {
+export function solve(p: Pose, pin: Pin, front = false): Skeleton {
   const [torso, thF, shF, thB, shB, uaF, faF, uaB, faB] = p;
   const hip: Pt = [0, 0];
   const neck = add(hip, vec(torso, BONE.torso));
   const head = add(neck, vec(torso, BONE.head));
-  const kneeF = add(hip, vec(thF, BONE.thigh));
+  const w = front ? 1 : 0;
+  const shoulderF = add(neck, [10 * w, 0]), shoulderB = add(neck, [-10 * w, 0]);
+  const hipF = add(hip, [6 * w, 0]), hipB = add(hip, [-6 * w, 0]);
+  const kneeF = add(hipF, vec(thF, BONE.thigh));
   const ankleF = add(kneeF, vec(shF, BONE.shin));
-  const kneeB = add(hip, vec(thB, BONE.thigh));
+  const kneeB = add(hipB, vec(thB, BONE.thigh));
   const ankleB = add(kneeB, vec(shB, BONE.shin));
-  const elbowF = add(neck, vec(uaF, BONE.upper));
+  const elbowF = add(shoulderF, vec(uaF, BONE.upper));
   const wristF = add(elbowF, vec(faF, BONE.fore));
-  const elbowB = add(neck, vec(uaB, BONE.upper));
+  const elbowB = add(shoulderB, vec(uaB, BONE.upper));
   const wristB = add(elbowB, vec(faB, BONE.fore));
   const anchors = { hip, ankleF, ankleB, wristF, wristB };
   const anchor = anchors[pin.joint];
-  const dx = pin.x - anchor[0];
-  const dy = pin.y - anchor[1];
+  // front view: hips stay centred and the lower foot stays on the floor
+  const dx = pin.x - (front ? hip[0] : anchor[0]);
+  const dy = front ? VIEW.floor - Math.max(ankleF[1], ankleB[1]) : pin.y - anchor[1];
   const m = (q: Pt): Pt => [q[0] + dx, q[1] + dy];
   return {
-    head: m(head), neck: m(neck), hip: m(hip),
+    head: m(head), neck: m(neck), hip: m(hip), shoulderF: m(shoulderF), shoulderB: m(shoulderB), hipF: m(hipF), hipB: m(hipB),
     kneeF: m(kneeF), ankleF: m(ankleF), kneeB: m(kneeB), ankleB: m(ankleB),
     elbowF: m(elbowF), wristF: m(wristF), elbowB: m(elbowB), wristB: m(wristB),
   };
