@@ -30,4 +30,8 @@ const he: typeof en = {
   back: "חזרה", home: "בית", from: "תנוחת פתיחה", to: "תנוחת סיום", steps: "איך מבצעים", exit: "יציאה", next: "הבא", finished: "סיימתם את האימון",
   min: "דק׳", standing: "עמידה", chair: "ישיבה או כיסא", floor: "רצפה", bed: "מיטה",
 };
-export const ui = { en, he };
+const more = {
+  en: { resume: "Resume workout", undo: "Undo", edit: "Edit", prev: "Previous", skip: "Skip", quit: "Leave the workout?", stay: "Stay", auto: "Continue automatically", today: "done today", reset: "Clear filters", settings: "Settings", now: "Start now", upNext: "Up next", done: "Done" },
+  he: { resume: "המשיכו באימון", undo: "ביטול", edit: "עריכה", prev: "הקודם", skip: "דלגו", quit: "לצאת מהאימון?", stay: "להישאר", auto: "המשך אוטומטי", today: "הושלמו היום", reset: "ניקוי מסננים", settings: "הגדרות", now: "התחילו עכשיו", upNext: "הבא בתור", done: "סיום" },
+};
+export const ui = { en: { ...en, ...more.en }, he: { ...he, ...more.he } };
