@@ -15,7 +15,7 @@ const h2 = "mb-3 mt-8 font-display text-lg font-bold text-zinc-50";
 
 /** One frozen pose, used for thumbnails and start/end pictures. */
 function Still({ e, k = 0 }: { e: Exercise; k?: number }) {
-  if (e.noVisual) return <div className="grid h-full place-items-center text-2xl">🙂</div>;
+  if (e.noVisual) return <div className="h-full rounded-xl bg-white/5" />;
   const s = solve(e.motion.keys[k], e.motion.pin);
   const line = (...p: Pt[]) => p.map((q) => q.join(",")).join(" ");
   return (
@@ -111,11 +111,16 @@ export function Browse({ queue, f, setF }: { queue: Queue; f: Filters; setF: (f:
         {select("level", s.level, levelOrder.map((l) => [l, content.levels[l].label]))}
       </div>
       {!list.length && <p className="py-8 text-center text-zinc-300">{s.none}</p>}
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {list.map((e) => {
+      {content.categories.filter((c) => list.some((e) => e.cat === c.id)).map((c) => (
+      <section key={c.id}>
+      <h3 className="sticky top-0 z-10 flex items-center gap-2 bg-ink-950 py-3 font-display text-base font-bold text-zinc-50">
+        <span className={`h-2 w-2 rounded-full ${c.dot}`} />{c.name}
+      </h3>
+      <ul className="divide-y divide-white/10 sm:grid sm:grid-cols-2 sm:gap-x-6">
+        {list.filter((e) => e.cat === c.id).map((e) => {
           const on = queue.ids.includes(e.id);
           return (
-            <li key={e.id} className={`${card} flex items-center gap-2 p-2`}>
+            <li key={e.id} className="flex items-center gap-2 py-2">
               <a href={`#${e.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                 <span className="h-16 w-20 shrink-0"><Still e={e} /></span>
                 <span><span className="block text-sm font-semibold text-zinc-50">{e.name}</span>
@@ -126,6 +131,8 @@ export function Browse({ queue, f, setF }: { queue: Queue; f: Filters; setF: (f:
           );
         })}
       </ul>
+      </section>
+      ))}
     </>
   );
 }
