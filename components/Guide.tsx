@@ -1,125 +1,55 @@
 "use client";
+import { useState } from "react";
 import { useI18n } from "@/components/LocaleProvider";
+import { uxText } from "@/lib/i18n/ux";
 import type { Exercise } from "@/lib/exercises";
 
-const label = "text-xs font-semibold uppercase tracking-widest text-zinc-400";
+export type Tab = "how" | "cues" | "why";
 
-export default function Guide({ exercise }: { exercise: Exercise }) {
-  const { t, content } = useI18n();
-  const { levels, bookends } = content;
-  const { muscles, steps, cues } = exercise;
-  // Optional: add `benefits?: string[]` to Exercise in lib/exercises.ts (and the translated packs) to fill the list.
-  const benefits = (exercise as unknown as { benefits?: string[] }).benefits ?? [];
-  const { warmup, cooldown } = exercise.phase ? { warmup: [] as Exercise[], cooldown: [] as Exercise[] } : bookends(exercise.cat);
+/** Large-type coaching panel, readable from a metre or two away. */
+export default function Guide({ exercise: e, suggested, title }: { exercise: Exercise; suggested: Tab; title?: string }) {
+  const { t, locale } = useI18n();
+  const u = uxText[locale];
+  const [picked, setTab] = useState<Tab | null>(null);
+  const tab = picked ?? suggested;
   return (
-    <div dir="auto" className="mt-4 pb-10 md:mt-0 md:min-h-0 md:overflow-y-auto md:overscroll-contain md:pb-2 md:pe-1">
-      {/* One panel, hairline-divided sections: no cards inside cards, nothing animates in. */}
-      <article className="divide-y divide-white/10 rounded-3xl border border-white/10 bg-ink-900">
-        <section className="p-5">
-          <p className="text-sm text-zinc-50">{exercise.tagline}</p>
-          <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-            {exercise.hold
-              ? t.guide.paceHold(exercise.work)
-              : t.guide.paceMoving(Number(exercise.cycle.toFixed(1)), Math.max(1, Math.round(exercise.work / exercise.cycle)))}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${levels[exercise.level].chip}`}>{levels[exercise.level].label}</span>
-            {exercise.phase && (
-              <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-zinc-100">
-                {exercise.phase === "warmup" ? t.guide.warmup : t.guide.cooldown}
-              </span>
-            )}
-          </div>
-          {exercise.alternate && <p className="mt-3 text-xs text-zinc-300">{t.guide.alternate}</p>}
-        </section>
-
-        <section className="p-5">
-          <h3 className={label}>{t.guide.howTo}</h3>
-          <ol className="mt-4 space-y-3">
-            {steps.map((s, i) => (
-              <li key={s} className="flex gap-3">
-                <span className="w-6 shrink-0 pt-0.5 font-display text-xs font-bold tabular-nums text-work">{String(i + 1).padStart(2, "0")}</span>
-                <span className="text-sm leading-relaxed text-zinc-100">{s}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="p-5">
-          <h3 className={label}>{t.guide.keyCues}</h3>
-          <ul className="mt-4">
-            {cues.map((c) => (
-              <li key={c} className="flex items-start gap-3 border-t border-white/10 py-2.5 text-sm font-medium text-zinc-100 first:border-t-0 first:pt-0">
-                <span className="mt-2 h-0.5 w-3 shrink-0 bg-work" />
-                {c}
-              </li>
-            ))}
+    <article dir="auto" className="flex min-h-0 flex-1 flex-col rounded-3xl border border-white/10 bg-ink-900">
+      <header className="shrink-0 space-y-3 p-4">
+        {title && <p className="text-sm font-semibold uppercase tracking-widest text-rest">{title}</p>}
+        {title && <h3 className="font-display text-2xl font-bold text-zinc-50">{e.name}</h3>}
+        <div className="flex gap-2">
+          {(["how", "cues", "why"] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`btn btn-secondary flex-1 ${tab === k ? "btn-on" : ""}`}>{u[k]}</button>
+          ))}
+        </div>
+      </header>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 pb-6 text-lg leading-relaxed text-zinc-100">
+        {tab === "how" && (
+          <>
+            <p className="text-zinc-300">{e.tagline}</p>
+            <ol className="space-y-4">
+              {e.steps.map((s, i) => (
+                <li key={s} className="flex gap-3"><span className="font-display font-bold text-work">{i + 1}</span><span>{s}</span></li>
+              ))}
+            </ol>
+          </>
+        )}
+        {tab === "cues" && (
+          <ul className="space-y-4 font-display text-3xl font-bold leading-snug">
+            {e.cues.map((c) => <li key={c} className="border-b border-white/10 pb-4">{c}</li>)}
           </ul>
-          <p className="mt-4 text-xs leading-relaxed text-zinc-300">{t.guide.safety}</p>
-        </section>
-
-        {(muscles.primary.length > 0 || muscles.secondary.length > 0 || benefits.length > 0) && (
-          <section className="p-5">
-            <h3 className={label}>{t.guide.targetsTitle}</h3>
-            <div className="mt-4 space-y-4">
-              {muscles.primary.length > 0 && (
-                <div>
-                  <p className="text-xs text-zinc-400">{t.guide.strengthens}</p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {muscles.primary.map((m) => (
-                      <span key={m} className="rounded-full bg-work/15 px-2.5 py-1 text-xs font-semibold text-work">{m}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {muscles.secondary.length > 0 && (
-                <div>
-                  <p className="text-xs text-zinc-400">{t.guide.alsoWorks}</p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {muscles.secondary.map((m) => (
-                      <span key={m} className="rounded-full bg-white/10 px-2.5 py-1 text-xs text-zinc-200">{m}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {benefits.length > 0 && (
-                <div>
-                  <p className="text-xs text-zinc-400">{t.guide.benefits}</p>
-                  <ul className="mt-2">
-                    {benefits.map((b) => (
-                      <li key={b} className="flex items-start gap-3 border-t border-white/10 py-2.5 text-sm font-medium text-zinc-100 first:border-t-0 first:pt-0">
-                        <span className="mt-2 h-0.5 w-3 shrink-0 bg-work" />
-                        {b}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          </section>
         )}
-
-        {(warmup.length > 0 || cooldown.length > 0) && (
-          <section className="p-5">
-            <h3 className={label}>{t.guide.bookendsTitle}</h3>
-            <p className="mt-1 text-xs text-zinc-300">{t.guide.bookendsHint}</p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 md:grid-cols-1">
-              {([[t.guide.before, warmup], [t.guide.after, cooldown]] as const).map(([title, list]) =>
-                list.length ? (
-                  <div key={title}>
-                    <p className={label}>{title}</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {list.map((e) => (
-                        <a key={e.id} href={`#${e.id}`} className="btn btn-secondary btn-sm">{e.name}</a>
-                      ))}
-                    </div>
-                  </div>
-                ) : null,
-              )}
-            </div>
-          </section>
+        {tab === "why" && (
+          <>
+            <ul className="list-disc space-y-3 ps-5">{(e.benefits ?? []).map((b) => <li key={b}>{b}</li>)}</ul>
+            <p className="text-sm text-zinc-400">{t.guide.strengthens}</p>
+            <p className="text-work">{e.muscles.primary.join(" · ")}</p>
+            <p className="text-sm text-zinc-400">{t.guide.alsoWorks}</p>
+            <p>{e.muscles.secondary.join(" · ")}</p>
+          </>
         )}
-      </article>
-    </div>
+        <p className="text-sm text-zinc-400">{t.guide.safety}</p>
+      </div>
+    </article>
   );
 }
