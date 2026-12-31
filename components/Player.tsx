@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import Visualizer from "@/components/Visualizer";
-import { PauseIcon, PlayIcon, SoundOffIcon, SoundOnIcon } from "@/components/Icons";
+import { PauseIcon, PlayIcon, ResetIcon, SoundOffIcon, SoundOnIcon } from "@/components/Icons";
 import { useI18n } from "@/components/LocaleProvider";
 import { ui } from "@/lib/catalog";
 import { motionOf } from "@/lib/front";
+import Guide from "@/components/Guide";
 import { Still } from "@/components/Screens";
 import { minutesOf } from "@/lib/plans";
 import { setMuted, unlockAudio } from "@/lib/audio";
@@ -19,7 +20,6 @@ export default function Player({ e, next, index, total, list, onPrev, onNext, on
   const s = ui[locale];
   const t = useIntervalTimer({ work: e.work, rest: e.rest, sets: e.sets, prep: 5, sound: true });
   const [sound, setSound] = useState(() => read("wtb:sound") !== "0");
-  const [steps, setSteps] = useState(false);
   const [quit, setQuit] = useState(false);
   const [auto, setAuto] = useState(() => read("wtb:auto") !== "0");
   const [wait, setWait] = useState(10);
@@ -68,41 +68,58 @@ export default function Player({ e, next, index, total, list, onPrev, onNext, on
     </div>
   );
 
+  const length = (t.phase === "rest" ? e.rest : t.phase === "prep" && t.status !== "idle" ? 5 : e.work) * 1000;
+  const C = 2 * Math.PI * 52;
+  const tone = running && secs <= 3 ? "stroke-warn" : working ? "stroke-work" : "stroke-rest";
+
   return (
-    <div className="fixed inset-0 z-50 flex flex-col gap-3 bg-ink-950 p-4">
-      <div className="flex items-center justify-between gap-3">
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => { t.pause(); setQuit(true); }}>{s.exit}</button>
-        <span dir="ltr" className="text-sm tabular-nums text-zinc-300">{index + 1} / {total}</span>
-        <button type="button" className="btn btn-secondary btn-sm" aria-expanded={steps} onClick={() => { if (!steps) t.pause(); setSteps(!steps); }}>{s.steps}</button>
-      </div>
-      <h2 className="text-center font-display text-2xl font-bold text-zinc-50">{e.name}</h2>
-      {quit && <div role="alertdialog" className="flex items-center justify-center gap-2 text-zinc-50">{s.quit}
-        <button type="button" className="btn btn-primary btn-sm" onClick={onExit}>{s.exit}</button>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setQuit(false)}>{s.stay}</button></div>}
-      <div className="flex min-h-0 flex-1 flex-col gap-3 landscape:flex-row">
-      <div className="sheet relative min-h-0 flex-1 overflow-y-auto rounded-2xl">
-        {steps || e.noVisual ? (
-          <ol className="list-decimal space-y-3 p-4 ps-9 text-lg text-zinc-100">{e.steps.map((x) => <li key={x}>{x}</li>)}</ol>
-        ) : (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-ink-950 p-3 md:grid md:grid-cols-[minmax(0,1fr)_min(22rem,36vw)] md:grid-rows-[minmax(0,1fr)] md:gap-4 md:overflow-hidden">
+      <section className="flex flex-col gap-2 md:min-h-0 md:overflow-y-auto">
+        <div className="flex items-center justify-between gap-2">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => { t.pause(); setQuit(true); }}>{s.exit}</button>
+          <h2 className="min-w-0 truncate font-display text-xl font-bold text-zinc-50">{e.name}</h2>
+          <span dir="ltr" className="text-sm tabular-nums text-zinc-300">{index + 1} / {total}</span>
+        </div>
+        {quit && <div role="alertdialog" className="flex items-center justify-center gap-2 text-zinc-50">{s.quit}
+          <button type="button" className="btn btn-primary btn-sm" onClick={onExit}>{s.exit}</button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setQuit(false)}>{s.stay}</button></div>}
+        {!e.noVisual && <div className="sheet relative aspect-[10/7] w-full shrink-0 overflow-hidden rounded-2xl md:aspect-auto md:min-h-48 md:flex-1">
           <div className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full">
-            <Visualizer motion={motionOf(e)} cycle={e.cycle} playing={running && working} hold={done || !working} resting={t.phase === "rest"} urgent={running && secs <= 3} />
+            <Visualizer motion={motionOf(e)} cycle={e.cycle} playing={running && working} hold={!working} resting={t.phase === "rest"} urgent={running && secs <= 3} />
           </div>
-        )}
-      </div>
-      <div className="shrink-0 text-center landscape:flex landscape:w-64 landscape:flex-col landscape:justify-center" aria-live="polite">
-        <p className={`text-sm font-semibold ${working ? "text-work" : "text-rest"}`}>{label}{side && `, ${side}`}</p>
-        <p className="font-display text-6xl landscape:text-8xl font-extrabold tabular-nums text-zinc-50">{done ? "✓" : secs}</p>
-        <p className="min-h-7 text-lg text-zinc-100">{working ? tip : text.setOf(upcoming, e.sets)}</p>
+        </div>}
+        <div className="flex items-center justify-center gap-4">
+          <div className="relative w-40 shrink-0">
+            <svg viewBox="0 0 120 120" className="block w-full -rotate-90" aria-hidden="true">
+              <circle cx="60" cy="60" r="58" className="fill-none stroke-white/20" strokeWidth="3" strokeDasharray="1.2 4.874" />
+              <circle cx="60" cy="60" r="52" className="fill-none stroke-white/10" strokeWidth="6" />
+              <circle cx="60" cy="60" r="52" className={`fill-none ${tone}`} strokeWidth="6" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - Math.min(1, t.remainingMs / length))} />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className={`text-xs font-semibold ${working ? "text-work" : "text-rest"}`}>{label}</span>
+              <span className="font-display text-5xl font-extrabold tabular-nums text-zinc-50">{secs}</span>
+              <span className="text-xs text-zinc-300">{text.setOf(upcoming, e.sets)}</span>
+            </div>
+          </div>
+          <div className="min-w-0 max-w-[14rem]" aria-live="polite">
+            {side && <p className="text-sm font-semibold text-zinc-300">{side}</p>}
+            <p className="text-lg font-semibold text-zinc-50">{tip}</p>
+          </div>
+        </div>
+        <ol className="flex justify-center gap-1.5" aria-label={text.setProgress}>
+          {Array.from({ length: e.sets }, (_, i) => <li key={i} className={`h-1.5 w-6 rounded-full ${i + 1 < t.set ? "bg-work" : i + 1 === t.set ? "bg-white/60" : "bg-white/15"}`} />)}
+        </ol>
         {t.phase === "rest" && next && <div className="flex items-center justify-center gap-2 text-sm text-zinc-300"><span className="h-14 w-20"><Still e={next} k={1} /></span>{s.upNext}: {next.name}</div>}
-      </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-center gap-2 pb-2">
-        <button type="button" className="btn btn-secondary btn-sm" disabled={!index} onClick={onPrev}>{s.prev}</button>
-        <button type="button" className="btn btn-secondary btn-icon" aria-label={sound ? text.muteCues : text.unmuteCues} onClick={() => { unlockAudio(); setSound(!sound); }}>{sound ? <SoundOnIcon /> : <SoundOffIcon />}</button>
-        <button type="button" className="btn btn-primary btn-round" aria-label={running ? text.pause : text.start} onClick={() => { setSteps(false); running ? t.pause() : t.start(); }}>{running ? <PauseIcon /> : <PlayIcon />}</button>
-        {t.phase === "rest" && <button type="button" className="btn btn-secondary btn-sm" onClick={t.skipRest}>{text.skipRest}</button>}
-        <button type="button" className="btn btn-secondary btn-sm" disabled={!next} onClick={onNext}>{s.skip}</button>
-      </div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <button type="button" className="btn btn-secondary btn-sm" disabled={!index} onClick={onPrev}>{s.prev}</button>
+          <button type="button" className="btn btn-secondary btn-icon" aria-label={text.reset} onClick={t.reset}><ResetIcon /></button>
+          <button type="button" className="btn btn-primary btn-round" aria-label={running ? text.pause : text.start} onClick={() => (running ? t.pause() : t.start())}>{running ? <PauseIcon /> : <PlayIcon />}</button>
+          <button type="button" className="btn btn-secondary btn-icon" aria-label={sound ? text.muteCues : text.unmuteCues} onClick={() => { unlockAudio(); setSound(!sound); }}>{sound ? <SoundOnIcon /> : <SoundOffIcon />}</button>
+          {t.phase === "rest" && <button type="button" className="btn btn-secondary btn-sm" onClick={t.skipRest}>{text.skipRest}</button>}
+          <button type="button" className="btn btn-secondary btn-sm" disabled={!next} onClick={onNext}>{s.skip}</button>
+        </div>
+      </section>
+      <Guide exercise={e} />
     </div>
   );
 }
