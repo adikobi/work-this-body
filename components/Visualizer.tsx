@@ -6,18 +6,19 @@ import { VIEW, angDiff, poseAt, solve, type Motion, type Pose, type Pt } from "@
 const pts = (...p: Pt[]) => p.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ");
 
 function Figure({ pose, motion, tone, ghost = false }: { pose: Pose; motion: Motion; tone: string; ghost?: boolean }) {
-  const s = solve(pose, motion.pin);
+  const s = solve(pose, motion.pin, motion.front);
   const back = ghost ? "stroke-white/15" : "stroke-zinc-500";
   const torso = ghost ? "stroke-white/15" : "stroke-zinc-100";
   const front = ghost ? "stroke-white/15" : tone;
   const common = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: ghost ? 5 : 6 } as const;
   return (
     <g>
-      <polyline {...common} className={back} points={pts(s.hip, s.kneeB, s.ankleB)} />
-      <polyline {...common} className={back} points={pts(s.neck, s.elbowB, s.wristB)} />
+      <polyline {...common} className={back} points={pts(s.hipB, s.kneeB, s.ankleB)} />
+      <polyline {...common} className={back} points={pts(s.shoulderB, s.elbowB, s.wristB)} />
       <line {...common} className={torso} x1={s.hip[0]} y1={s.hip[1]} x2={s.neck[0]} y2={s.neck[1]} />
-      <polyline {...common} className={front} points={pts(s.hip, s.kneeF, s.ankleF)} />
-      <polyline {...common} className={front} points={pts(s.neck, s.elbowF, s.wristF)} />
+      <polyline {...common} className={front} points={pts(s.hipF, s.kneeF, s.ankleF)} />
+      <polyline {...common} className={front} points={pts(s.shoulderF, s.elbowF, s.wristF)} />
+      <path {...common} className={torso} d={`M${s.hipB}L${s.hipF}M${s.shoulderB}L${s.shoulderF}`} />
       <circle cx={s.head[0]} cy={s.head[1]} r={7} className={ghost ? "fill-white/10" : "fill-zinc-100"} />
     </g>
   );
