@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Brand from "@/components/Brand";
 import LocaleSwitcher from "@/components/LocaleSwitcher";
 import ThemeSwitcher from "@/components/ThemeSwitcher";
@@ -17,15 +17,24 @@ export default function AppShell() {
   const [route, setRoute] = useState("");
   const [ids, setIds] = useState<string[]>([]);
   const [run, setRun] = useState<{ ids: string[]; i: number }>({ ids: [], i: 0 });
+  const [gear, setGear] = useState(false);
+  const scroll = useRef(0);
   const [filters, setFilters] = useState<Filters>({ q: "", cat: "", pos: "", level: "" });
 
   useEffect(() => {
     try { setIds(JSON.parse(read("wtb:queue") ?? "[]")); } catch { /* ignore */ }
-    const sync = () => { setRoute(window.location.hash.slice(1)); window.scrollTo({ top: 0 }); };
+    const sync = () => { setRoute(window.location.hash.slice(1)); };
     sync();
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
+
+  useEffect(() => {
+    const track = () => { if (window.location.hash === "#browse") scroll.current = window.scrollY; };
+    window.addEventListener("scroll", track);
+    return () => window.removeEventListener("scroll", track);
+  }, []);
+  useLayoutEffect(() => { window.scrollTo(0, route === "browse" ? scroll.current : 0); }, [route]);
 
   const save = (n: string[]) => { setIds(n); write("wtb:queue", JSON.stringify(n)); };
   const queue: Queue = { ids, set: save, toggle: (id) => save(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]) };
@@ -37,6 +46,9 @@ export default function AppShell() {
     if (!list.includes(id)) write(key, JSON.stringify([...list, id]));
   }, []);
 
+  let doneIds: string[] = [];
+  try { doneIds = JSON.parse((typeof window !== "undefined" && read(`wtb:done:${today()}`)) || "[]"); } catch { /* ignore */ }
+  const finished = doneIds.length;
   const exercise = content.exercises.find((e) => e.id === route);
 
   if (route === "play" && run.ids.length) {
@@ -48,8 +60,10 @@ export default function AppShell() {
         next={next ? content.byId(next) : undefined}
         index={run.i}
         total={run.ids.length}
+        list={run.ids.map(content.byId)}
+        onPrev={() => setRun((r) => ({ ...r, i: Math.max(0, r.i - 1) }))}
         onNext={() => setRun((r) => ({ ...r, i: Math.min(r.i + 1, r.ids.length - 1) }))}
-        onExit={() => window.history.back()}
+        onExit={() => { if (!next) setRun({ ids: [], i: 0 }); window.history.back(); }}
         onDone={done}
       />
     );
@@ -60,7 +74,7 @@ export default function AppShell() {
     <div className="mx-auto min-h-dvh max-w-3xl px-4 pb-8 pt-4">
       <header className="mb-5 flex items-center justify-between gap-2">
         <h1 className="text-xl"><a href="#"><Brand /></a></h1>
-        <div className="flex items-center gap-2"><ThemeSwitcher /><LocaleSwitcher /></div>
+        <div className="flex items-center gap-2">{gear && <><ThemeSwitcher /><LocaleSwitcher /></>}<button type="button" className="btn btn-secondary btn-square" aria-label={s.settings} aria-expanded={gear} onClick={() => setGear(!gear)}>⚙</button></div>
       </header>
       {!home && (
         <nav className="mb-4 flex gap-2">
@@ -69,9 +83,11 @@ export default function AppShell() {
         </nav>
       )}
       <main>
+        {home && run.ids.length > 1 && <button type="button" className="btn btn-secondary btn-on mb-3 w-full" onClick={() => { unlockAudio(); window.location.hash = "play"; }}>{s.resume} ({run.i + 1} / {run.ids.length})</button>}
+        {home && finished > 0 && <p className="mb-2 text-sm text-work">{finished} {s.today}</p>}
         {exercise ? <ExercisePage key={exercise.id} e={exercise} queue={queue} onStart={() => play([exercise.id])} />
-          : route === "browse" ? <Browse queue={queue} f={filters} setF={setFilters} />
-          : <Home queue={queue} onStart={() => play(ids)} />}
+          : route === "browse" ? <Browse queue={queue} f={filters} setF={setFilters} finished={doneIds} onStart={() => play(ids)} />
+          : <Home queue={queue} onStart={play} />}
       </main>
     </div>
   );
