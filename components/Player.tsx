@@ -42,7 +42,7 @@ export default function Player({ e, next, index, total, onNext, onExit, onDone }
     <div className="fixed inset-0 z-50 flex flex-col gap-3 bg-ink-950 p-4">
       <div className="flex items-center justify-between gap-3">
         <button type="button" className="btn btn-secondary btn-sm" onClick={onExit}>{s.exit}</button>
-        <span className="text-sm tabular-nums text-zinc-300">{index + 1} / {total}</span>
+        <span dir="ltr" className="text-sm tabular-nums text-zinc-300">{index + 1} / {total}</span>
         <button type="button" className="btn btn-secondary btn-sm" aria-expanded={steps} onClick={() => { if (!steps) t.pause(); setSteps(!steps); }}>{s.steps}</button>
       </div>
       <h2 className="text-center font-display text-2xl font-bold text-zinc-50">{e.name}</h2>
